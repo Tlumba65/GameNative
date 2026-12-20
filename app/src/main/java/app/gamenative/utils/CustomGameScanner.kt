@@ -407,6 +407,28 @@ object CustomGameScanner {
      * - "game.exe"
      * - "Binaries/Win64/Game-Win64-Shipping.exe"
      */
+    /**
+     * Executables that ship next to a game but are never the game itself: uninstallers,
+     * crash reporters and redistributable installers. Skipping them lets engines such as
+     * Unity (Game.exe + UnityCrashHandler64.exe) resolve to a single launch executable.
+     */
+    private val helperExePrefixes = listOf(
+        "unins",
+        "unitycrashhandler",
+        "crashpad_handler",
+        "crashreportclient",
+        "crashhandler",
+        "vc_redist",
+        "vcredist",
+        "dxsetup",
+        "dxwebsetup",
+        "dotnetfx",
+        "notification_helper",
+    )
+
+    private fun isHelperExe(name: String): Boolean =
+        helperExePrefixes.any { name.startsWith(it, ignoreCase = true) }
+
     fun findUniqueExeRelativeToFolder(folderPath: String): String? = findUniqueExeRelativeToFolder(File(folderPath))
 
     /**
@@ -430,13 +452,13 @@ object CustomGameScanner {
         if (!folder.exists() || !folder.isDirectory) return null
 
         fun File.isValidExe(): Boolean = this.isFile && this.name.endsWith(".exe", ignoreCase = true) &&
-            !this.name.startsWith("unins", ignoreCase = true)
+            !isHelperExe(this.name)
 
         val candidates = mutableListOf<String>()
 
         folder.listFiles { f ->
             f.isFile && f.name.endsWith(".exe", ignoreCase = true) &&
-                !f.name.startsWith("unins", ignoreCase = true)
+                !isHelperExe(f.name)
         }?.forEach { f ->
             candidates.add(f.name)
         }
@@ -445,7 +467,7 @@ object CustomGameScanner {
         for (sd in subDirs) {
             sd.listFiles { f ->
                 f.isFile && f.name.endsWith(".exe", ignoreCase = true) &&
-                    !f.name.startsWith("unins", ignoreCase = true)
+                    !isHelperExe(f.name)
             }?.forEach { f ->
                 val rel = sd.name + "/" + f.name
                 candidates.add(rel)
@@ -470,13 +492,13 @@ object CustomGameScanner {
         if (!folder.exists() || !folder.isDirectory) return emptyList()
 
         fun File.isValidExe(): Boolean = this.isFile && this.name.endsWith(".exe", ignoreCase = true) &&
-            !this.name.startsWith("unins", ignoreCase = true)
+            !isHelperExe(this.name)
 
         val candidates = mutableListOf<String>()
 
         folder.listFiles { f ->
             f.isFile && f.name.endsWith(".exe", ignoreCase = true) &&
-                !f.name.startsWith("unins", ignoreCase = true)
+                !isHelperExe(f.name)
         }?.forEach { f ->
             candidates.add(f.name)
         }
@@ -485,7 +507,7 @@ object CustomGameScanner {
         for (sd in subDirs) {
             sd.listFiles { f ->
                 f.isFile && f.name.endsWith(".exe", ignoreCase = true) &&
-                    !f.name.startsWith("unins", ignoreCase = true)
+                    !isHelperExe(f.name)
             }?.forEach { f ->
                 val rel = sd.name + "/" + f.name
                 candidates.add(rel)
