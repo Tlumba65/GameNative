@@ -470,6 +470,10 @@ dependencies {
     // custom Java comparator (idb_cmp1). VENDORED fork, see iq80-leveldb/NOTICE.md.
     implementation(project(":iq80-leveldb"))
     implementation(project(":snappy-java"))
+    // Built-in Ren'Py player; present only when ci/renpy/prepare.py has generated the module.
+    if (findProject(":renpyandroid") != null) {
+        implementation(project(":renpyandroid"))
+    }
     // host-test only: desktop natives stripped from the shipped :snappy-java artifact. Robolectric needs
     // them because PluviaApp skips use.systemlib off-device.
     testImplementation(project(path = ":snappy-java", configuration = "desktopNatives"))

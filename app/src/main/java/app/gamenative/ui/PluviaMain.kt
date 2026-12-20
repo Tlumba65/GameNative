@@ -73,6 +73,7 @@ import app.gamenative.gamefixes.GameFixesRegistry
 import app.gamenative.neuralscale.NeuralScalePayload
 import app.gamenative.optimize.OptimizeController
 import app.gamenative.service.ActiveGameRegistry
+import app.gamenative.renpy.RenPyLauncher
 import app.gamenative.service.SteamService
 import app.gamenative.service.download.SteamDownloadMode
 import app.gamenative.service.ea.EaCloudPreference
@@ -2593,6 +2594,11 @@ fun preLaunchApp(
     isOffline: Boolean = false,
     bootToContainer: Boolean = false,
 ) {
+    // Ren'Py games run on the built-in Ren'Py player instead of the Windows layer.
+    if (RenPyLauncher.tryLaunch(context, appId)) {
+        setLoadingDialogVisible(false)
+        return
+    }
     if (retryCount == 0) UiSoundCues.launch()
     setLoadingDialogVisible(true)
     // TODO: add a way to cancel

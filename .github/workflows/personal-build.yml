@@ -3,7 +3,7 @@ name: Personal build
 # Builds an installable APK of this fork on every push to my-app, or on demand.
 on:
   push:
-    branches: [ "my-app" ]
+    branches: [ "my-app", "renpy" ]
   workflow_dispatch:
 
 concurrency:
@@ -50,6 +50,10 @@ jobs:
           POSTHOG_HOST=https://us.i.posthog.com
           EOF
 
+      - name: Generate Ren'Py player module
+        run: |
+          if [ -x ci/renpy/fetch.sh ]; then ci/renpy/fetch.sh; fi
+
       - name: Build bundle
         run: ./gradlew -Pkotlin.daemon.jvmargs=-Xmx4g :app:bundleLegacyRelease
 
@@ -71,5 +75,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PocketPlay-apk
+          name: PocketPlay-apk-${{ github.ref_name }}
           path: PocketPlay.apk
