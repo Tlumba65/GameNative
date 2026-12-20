@@ -1,0 +1,75 @@
+name: Personal build
+
+# Builds an installable APK of this fork on every push to my-app, or on demand.
+on:
+  push:
+    branches: [ "my-app" ]
+  workflow_dispatch:
+
+concurrency:
+  group: personal-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          df -h /
+
+      - name: Add swap
+        run: |
+          sudo fallocate -l 8G /mnt/swapfile.ci
+          sudo chmod 600 /mnt/swapfile.ci
+          sudo mkswap /mnt/swapfile.ci
+          sudo swapon /mnt/swapfile.ci
+          free -m
+
+      - uses: actions/checkout@v4
+
+      - name: Check out leveldb + snappy submodules
+        run: git submodule update --init --recursive iq80-leveldb/upstream snappy-java/upstream
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Local properties
+        run: |
+          cat <<EOF > local.properties
+          POSTHOG_API_KEY=
+          POSTHOG_HOST=https://us.i.posthog.com
+          EOF
+
+      - name: Build bundle
+        run: ./gradlew -Pkotlin.daemon.jvmargs=-Xmx4g :app:bundleLegacyRelease
+
+      - name: Stop Gradle daemons
+        run: |
+          ./gradlew --stop
+          free -m
+
+      - name: Make universal APK
+        run: |
+          java -Xmx3g -jar tools/bundletool-all-1.17.2.jar build-apks \
+            --bundle=app/build/outputs/bundle/legacyRelease/app-legacy-release.aab \
+            --output=app.apks --mode=universal \
+            --ks=ci/personal.keystore --ks-pass=pass:android \
+            --ks-key-alias=personal --key-pass=pass:android
+          unzip -p app.apks universal.apk > PocketPlay.apk
+          ls -la PocketPlay.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PocketPlay-apk
+          path: PocketPlay.apk

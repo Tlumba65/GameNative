@@ -2190,7 +2190,8 @@ fun PluviaMain(
                         AmazonService.hasStoredCredentials(context) ||
                         StoreGames.anySignedIn(context) ->
                         PluviaScreen.Home.route + "?offline=true"
-                    else -> PluviaScreen.LoginUser.route
+                    // personal build: no store sign-in needed, open straight on the library
+                    else -> PluviaScreen.Home.route + "?offline=true"
                 }
             }
 
